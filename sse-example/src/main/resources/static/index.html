@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SSE SDK Live Dashboard</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1>SSE SDK Live Console</h1>
+      <p class="subtitle">Spring Boot 4.2.0 · Java 25 · Redis Pub/Sub · MongoDB Collection</p>
+    </div>
+    <div class="metrics">
+      <div class="metric">
+        <span class="metric-label">Status</span>
+        <span id="connStatus" class="badge badge-idle">DISCONNECTED</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">Key Subs</span>
+        <strong id="keySubs">0</strong>
+      </div>
+      <div class="metric">
+        <span class="metric-label">All (*) Subs</span>
+        <strong id="allSubs">0</strong>
+      </div>
+      <div class="metric">
+        <span class="metric-label">Total Subs</span>
+        <strong id="totalSubs">0</strong>
+      </div>
+    </div>
+  </header>
+
+  <main class="grid">
+    <section class="card">
+      <h2>1. Subscribe (EventSource)</h2>
+      <div class="form-row">
+        <label for="subKey">Subscription Key</label>
+        <input id="subKey" type="text" value="live-feed" placeholder="e.g. live-feed">
+      </div>
+      <div class="form-row">
+        <label for="subMode">Client Method</label>
+        <select id="subMode">
+          <option value="sync">subscribe(key) — Sync + Mongo Snapshot</option>
+          <option value="sync-custom">subscribe(key, provider) — Sync + Custom Snapshot</option>
+          <option value="async">subscribeAsync(key) — CompletableFuture + Mongo Snapshot</option>
+          <option value="async-custom">subscribeAsync(key, provider) — CompletableFuture + Custom Snapshot</option>
+          <option value="all">subscribeAll() — Wildcard (*)</option>
+          <option value="all-async">subscribeAllAsync() — Wildcard (*) CompletableFuture</option>
+        </select>
+      </div>
+      <div class="actions">
+        <button id="connectBtn" class="btn btn-primary">Connect Stream</button>
+        <button id="disconnectBtn" class="btn btn-secondary" disabled>Disconnect</button>
+      </div>
+
+      <hr>
+
+      <h2>2. Continuous Stream Generator</h2>
+      <p class="hint">Periodically writes to MongoDB <code>stream_items</code> and pushes SSE updates.</p>
+      <div class="actions">
+        <button id="continuousStartBtn" class="btn btn-success">Start Continuous</button>
+        <button id="continuousStopBtn" class="btn btn-warning">Pause Continuous</button>
+        <span id="continuousBadge" class="badge badge-idle">UNKNOWN</span>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>3. Add Collection Item &amp; Publish SSE</h2>
+      <form id="publishForm">
+        <div class="two-col">
+          <div class="form-row">
+            <label for="pubKey">Stream Key</label>
+            <input id="pubKey" type="text" value="live-feed" required>
+          </div>
+          <div class="form-row">
+            <label for="pubEvent">Event Name</label>
+            <input id="pubEvent" type="text" value="ORDER_UPDATED" required>
+          </div>
+        </div>
+        <div class="two-col">
+          <div class="form-row">
+            <label for="pubId">Event ID (optional)</label>
+            <input id="pubId" type="text" placeholder="auto UUID">
+          </div>
+          <div class="form-row">
+            <label for="pubStatus">Status</label>
+            <input id="pubStatus" type="text" value="PROCESSING">
+          </div>
+        </div>
+        <div class="form-row">
+          <label for="pubPayload">JSON Payload</label>
+          <textarea id="pubPayload" rows="3">{"amount": 149.50, "currency": "USD"}</textarea>
+        </div>
+        <div class="form-row checkbox-row">
+          <input id="pubTerminal" type="checkbox">
+          <label for="pubTerminal">Terminal event (<code>asTerminal()</code> closes per-key streams)</label>
+        </div>
+        <div class="actions">
+          <button type="submit" data-mode="sync" class="btn btn-primary">Publish Sync</button>
+          <button type="submit" data-mode="async" class="btn btn-accent">Publish Async</button>
+        </div>
+      </form>
+      <p id="publishFeedback" class="feedback"></p>
+    </section>
+
+    <section class="card span-2">
+      <div class="card-header">
+        <h2>4. Live SSE Event Stream</h2>
+        <div class="actions">
+          <label class="inline-check">
+            <input id="showHeartbeats" type="checkbox" checked> Show HEARTBEAT
+          </label>
+          <button id="clearEventsBtn" class="btn btn-secondary btn-sm">Clear</button>
+        </div>
+      </div>
+      <div id="eventLog" class="event-log"></div>
+    </section>
+
+    <section class="card span-2">
+      <div class="card-header">
+        <h2>5. MongoDB Collection (<code>stream_items</code>)</h2>
+        <button id="refreshCollectionBtn" class="btn btn-secondary btn-sm">Refresh Collection</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Seq</th>
+              <th>Stream Key</th>
+              <th>Event Name</th>
+              <th>Status</th>
+              <th>Terminal</th>
+              <th>Updated At</th>
+              <th>Payload</th>
+            </tr>
+          </thead>
+          <tbody id="collectionBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>

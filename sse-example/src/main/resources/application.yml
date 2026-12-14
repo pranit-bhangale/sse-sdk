@@ -1,0 +1,30 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: sse-example
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+  mongodb:
+    uri: ${MONGODB_URI:mongodb://localhost:27017/sse_example}
+
+sse:
+  sdk:
+    backend: ${SSE_BACKEND:redis}
+    emitter-timeout: 10m
+    heartbeat-interval: 15s
+    max-subscribers-per-key: 100
+    max-total-subscribers: 10000
+    max-queued-events-per-subscriber: 256
+    redis:
+      channel: sse:example:events
+  example:
+    continuous-interval-ms: 2000
+    seed-on-startup: true
+
+logging:
+  level:
+    io.github.sse: DEBUG
